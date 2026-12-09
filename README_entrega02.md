@@ -1,10 +1,10 @@
 # Entrega 02 · Cómo reproducirla
 
 ```bash
-pip install pandas pyarrow matplotlib            # dependencias
-python src/preparacion_datos.py                  # descarga el CSV del Incasòl y genera Silver y Gold
+pip install -r requirements.lock && pip install -e .            # dependencias (versiones fijadas)
+python scripts/preparacion_datos.py                  # parte de la instantánea versionada (data/snapshots/) y genera Silver y Gold
 # o, con el CSV ya en data/raw/incasol_fianzas_municipi.csv:
-python src/preparacion_datos.py --offline
+python scripts/preparacion_datos.py --fuente local
 ```
 
 Documento de la entrega: `docs/entregas/02_datos_y_preparacion.md`
@@ -14,7 +14,7 @@ Notebook explicativo (ejecutado): `notebooks/02_preparacion_datos.ipynb`
 
 | Ruta | ¿Al repo? | Contenido |
 |---|---|---|
-| `src/preparacion_datos.py` | Sí | Pipeline Bronze → Silver → Gold |
+| `scripts/preparacion_datos.py` | Sí | Pipeline Bronze → Silver → Gold |
 | `notebooks/02_preparacion_datos.ipynb` | Sí | Recorrido paso a paso con comprobaciones |
 | `data/referencia/municipios_tensionados.csv` | Sí | 271 municipios tensionados (BOE), con ola y fecha de efectos |
 | `data/sample/` | Sí | Muestras pequeñas de Bronze y Gold |

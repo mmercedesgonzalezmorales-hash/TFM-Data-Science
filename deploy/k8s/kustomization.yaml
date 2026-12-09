@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+  - cronjob.yaml
+# Para desplegar la imagen publicada en Docker Hub:
+#   kustomize edit set image tfm-zonas-tensionadas=<usuario>/tfm-zonas-tensionadas:1.0.0

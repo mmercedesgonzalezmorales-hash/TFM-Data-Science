@@ -1,0 +1,29 @@
+# Pipeline por lotes recurrente: cada trimestre, el día 15 del mes siguiente al cierre (cuando el Incasòl
+# suele haber publicado): prepara los datos, genera la previsión "sin ley" y mide la deriva.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: zt-lote-trimestral
+  namespace: zonas-tensionadas
+spec:
+  schedule: "0 6 15 1,4,7,10 *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+          containers:
+            - name: lote
+              image: tfm-zonas-tensionadas:1.0.0
+              imagePullPolicy: IfNotPresent
+              command: ["sh", "-c", "zt-preparar && zt-predecir && zt-monitorizar"]
+              resources:
+                requests: {cpu: 250m, memory: 768Mi}
+                limits: {cpu: "1", memory: 2Gi}

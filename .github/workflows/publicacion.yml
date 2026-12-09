@@ -1,0 +1,50 @@
+# Publicación de una versión: wheel en PyPI e imagen en Docker Hub.
+# Se dispara al subir una etiqueta vX.Y.Z (git tag v1.0.0 && git push origin v1.0.0).
+# Requisitos (una sola vez, ver CONTRIBUTING.md):
+#   - PyPI: "trusted publisher" configurado para este repositorio, workflow publicacion.yml, entorno pypi.
+#   - Docker Hub: secretos DOCKERHUB_USERNAME y DOCKERHUB_TOKEN en el repositorio.
+name: Publicación
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pypi:
+    name: Wheel en PyPI
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Construir wheel y sdist
+        run: |
+          pip install build==1.6.1
+          python -m build
+      - name: Publicar en PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+
+  dockerhub:
+    name: Imagen en Docker Hub
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ secrets.DOCKERHUB_USERNAME }}/tfm-zonas-tensionadas:${{ github.ref_name }}
+            ${{ secrets.DOCKERHUB_USERNAME }}/tfm-zonas-tensionadas:latest

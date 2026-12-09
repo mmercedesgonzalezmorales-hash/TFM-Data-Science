@@ -1,0 +1,37 @@
+# Dependencias de ejecución con TODAS las versiones fijadas (incluidas las transitivas).
+# Generado con: pip install . && pip freeze  (Python 3.12). Lo usan el Dockerfile y CI.
+annotated-doc==0.0.7
+annotated-types==0.8.0
+anyio==4.16.0
+click==8.5.1
+contourpy==1.4.0
+cycler==0.12.1
+fastapi==0.166.0
+fonttools==4.69.1
+h11==0.16.0
+idna==3.21
+joblib==1.5.2
+kiwisolver==1.5.1
+lightgbm==4.6.0
+matplotlib==3.10.8
+numpy==2.3.5
+opentelemetry-api==1.46.1
+packaging==26.4
+pandas==2.3.3
+patsy==1.0.3
+pillow==13.0.0
+pyarrow==26.0.1
+pydantic==2.14.4
+pydantic_core==2.50.5
+pyparsing==3.3.3
+python-dateutil==4.0.0
+pytz==2026.6
+scikit-learn==1.7.2
+scipy==1.16.3
+starlette==1.10.0
+statsmodels==0.14.6
+threadpoolctl==3.8.0
+typing-inspection==0.4.5
+typing_extensions==4.16.0
+tzdata==2026.6
+uvicorn==0.56.0

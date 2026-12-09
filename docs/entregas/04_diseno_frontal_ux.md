@@ -84,7 +84,7 @@ Es la misma pantalla con la otra variable. Cambian tres cosas: la escala de colo
 ### 3.3 Cómo abrir el prototipo
 
 ```bash
-python src/frontal_mockup.py                 # regenera docs/entregas/mockup/datos_mockup.js desde results/
+python scripts/frontal_mockup.py                 # regenera docs/entregas/mockup/datos_mockup.js desde results/
 # abrir docs/entregas/mockup/04_mockup.html en el navegador
 ```
 
@@ -168,7 +168,7 @@ Los resultados de la Entrega 03 tienen incertidumbres concretas, y cada una tien
 
 ### 5.2 Mejoras futuras (fuera del MVP)
 
-- **Serie trimestral de cada municipio** (real frente a previsto, como los gráficos de la Entrega 03 pero municipio a municipio). Hace falta que `src/evaluacion.py` exporte la serie por municipio, que ahora solo guarda el último trimestre y la media. Es un cambio pequeño en el script, pero alarga el tiempo de cálculo y no es imprescindible para el MVP.
+- **Serie trimestral de cada municipio** (real frente a previsto, como los gráficos de la Entrega 03 pero municipio a municipio). Hace falta que `scripts/evaluacion.py` exporte la serie por municipio, que ahora solo guarda el último trimestre y la media. Es un cambio pequeño en el script, pero alarga el tiempo de cálculo y no es imprescindible para el MVP.
 - **Comparar dos municipios** lado a lado.
 - **Enlace compartible** que abra directamente un municipio y una variable.
 - **Actualización trimestral automática**: volver a ejecutar el pipeline cuando el Incasòl publique un trimestre nuevo. El modelo **no se reentrena**: la previsión sigue congelada en 2023T4 y solo se añaden datos reales.
@@ -179,10 +179,10 @@ Los resultados de la Entrega 03 tienen incertidumbres concretas, y cada una tien
 
 ```
 Incasòl (CSV)
-   └─► src/preparacion_datos.py ──► Gold: panel municipio × trimestre          (Entrega 02)
-          └─► src/modelado.py ──► elección del modelo (Ridge)                   (Entrega 03)
-          └─► src/evaluacion.py ──► results/04_*, results/05_*                  (Entrega 03)
-                 └─► src/frontal_mockup.py ──► datos_mockup.js                  (Entrega 04)
+   └─► scripts/preparacion_datos.py ──► Gold: panel municipio × trimestre          (Entrega 02)
+          └─► scripts/modelado.py ──► elección del modelo (Ridge)                   (Entrega 03)
+          └─► scripts/evaluacion.py ──► results/04_*, results/05_*                  (Entrega 03)
+                 └─► scripts/frontal_mockup.py ──► datos_mockup.js                  (Entrega 04)
                         └─► 04_mockup.html: mapa, ficha, evolución, resumen
 ```
 
@@ -194,11 +194,11 @@ Incasòl (CSV)
 | Mapa y ficha | `results/05_efecto_por_municipio.csv` | `diferencia_ajustada_media_pct`, `real_ultimo`, `previsto_sin_ley_ultimo`, `rango_previsto_min/max`, `fuera_del_rango_ultimo`, `contratos_2023`, `grupo` |
 | Renta observada y estimada sin ley | `results/04_serie_grupo_log_renta.csv` y `…_log_contratos.csv` | real y previsto sin ley, en €/mes o contratos, por trimestre y grupo |
 | Resultado del conjunto | `results/04_resultados.json` | `ola1/ola2_ajustado_control` y `ola1_ajustado_ola2` → `estimacion`, `ic95_bootstrap`, `placebos_pct` |
-| Tendencia previa de los contratos | Entrega 02 (apartado 4) | Cambio 2021–2023 por grupo. De momento es una constante en `src/frontal_mockup.py`; en el MVP, `src/preparacion_datos.py` la guardará en un fichero para leerla de ahí |
+| Tendencia previa de los contratos | Entrega 02 (apartado 4) | Cambio 2021–2023 por grupo. De momento es una constante en `scripts/frontal_mockup.py`; en el MVP, `scripts/preparacion_datos.py` la guardará en un fichero para leerla de ahí |
 | Avisos | `results/05_ejemplo_salida.json` | `avisos` |
 | Geometría del mapa | `docs/entregas/mockup/geometria_cataluna.js` | Límites municipales del IGN con código INE, que se cruza con `codigo_ine` (coinciden los 250 municipios) |
 
-- **El MVP final** reutiliza este mismo HTML. Solo hay que sustituir `datos_mockup.js` por la lectura directa de los ficheros de `results/` y activar los botones de la ficha. Si la Entrega 03 se vuelve a ejecutar, por ejemplo con un trimestre nuevo, basta con ejecutar `python src/frontal_mockup.py` para actualizar el frontal.
+- **El MVP final** reutiliza este mismo HTML. Solo hay que sustituir `datos_mockup.js` por la lectura directa de los ficheros de `results/` y activar los botones de la ficha. Si la Entrega 03 se vuelve a ejecutar, por ejemplo con un trimestre nuevo, basta con ejecutar `python scripts/frontal_mockup.py` para actualizar el frontal.
 
 ---
 
@@ -212,4 +212,4 @@ Incasòl (CSV)
 | `docs/entregas/mockup/04_mockup.html` | Prototipo interactivo del frontal |
 | `docs/entregas/mockup/datos_mockup.js` | Datos del prototipo, generados desde `results/` |
 | `docs/entregas/mockup/geometria_cataluna.js` | Límites municipales de Cataluña (IGN, CC BY 4.0, vía *es-atlas*) |
-| `src/frontal_mockup.py` | Genera `datos_mockup.js` a partir de los resultados de la Entrega 03 |
+| `scripts/frontal_mockup.py` | Genera `datos_mockup.js` a partir de los resultados de la Entrega 03 |

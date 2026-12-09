@@ -1,0 +1,20 @@
+{
+  "descripcion": "Catálogo de instantáneas versionadas de la fuente. Cada entrada identifica una versión de los datos por su huella SHA-256. El pipeline la descomprime en data/raw/ y comprueba la huella antes de usarla.",
+  "vigente": "incasol-2026-11-15",
+  "instantaneas": [
+    {
+      "id": "incasol-2026-11-15",
+      "fichero": "incasol_fianzas_municipi_2026-11-15.csv.gz",
+      "sha256_csv": "602427170c393b4763e0118c48c1c5d52281d3eeea117750666fee8d7b6857a7",
+      "sha256_gz": "4d94d46004733f48834e5fcef3057c057c9ad6be3a2733d428875bcae02bc3bc",
+      "filas": 47541,
+      "columnas": ["Àmbit territorial", "Codi territorial", "Nom territori", "Any", "Període", "Habitatges", "Renda", "Tram de preus"],
+      "cobertura": "2007 (anual) a 2026T2 (trimestral desde 2019)",
+      "descargada": "2026-11-15",
+      "url": "https://analisi.transparenciacatalunya.cat/api/v3/views/qww9-bvhh/export.csv?accessType=DOWNLOAD",
+      "fuente": "Incasòl - Registre de fiances de lloguer d'habitatges per municipi (dataset qww9-bvhh)",
+      "licencia": "Condiciones de uso del portal de datos abiertos de la Generalitat de Catalunya: reutilización libre citando la fuente",
+      "atribucion": "Departament de Territori, Habitatge i Transició Ecològica - Incasòl"
+    }
+  ]
+}

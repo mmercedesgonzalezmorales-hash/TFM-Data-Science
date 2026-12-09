@@ -1,0 +1,14 @@
+# Expone la API dentro del clúster en el puerto 80 (y en el 30080 de cada nodo).
+apiVersion: v1
+kind: Service
+metadata:
+  name: zt-api
+  namespace: zonas-tensionadas
+spec:
+  type: NodePort
+  selector: {app: zt-api}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30080

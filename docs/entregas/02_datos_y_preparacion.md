@@ -66,7 +66,7 @@ Por eso Madrid no entra en la estimación del efecto: sirve solo como contexto, 
 
 ## 4. Del dato bruto al dato utilizable
 
-El flujo completo está en `src/preparacion_datos.py` (`python src/preparacion_datos.py`) y se explica paso a paso en `notebooks/02_preparacion_datos.ipynb`.
+El flujo completo está en `scripts/preparacion_datos.py` (`python scripts/preparacion_datos.py`) y se explica paso a paso en `notebooks/02_preparacion_datos.ipynb`.
 
 ```
 Incasòl (CSV, 47.541 filas) ──► Bronze ──► Silver ──► Gold: panel municipio × trimestre (28.260 filas)

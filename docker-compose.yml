@@ -1,0 +1,38 @@
+# Dos servicios sobre la misma imagen:
+#   api    servicio de inferencia online con health check   ->  docker compose up -d api
+#   lote   pipeline por lotes: datos -> predicción -> deriva  ->  docker compose --profile lote run --rm lote
+# Las salidas quedan en volúmenes con nombre (zt-logs, zt-predicciones, zt-informes).
+services:
+  api:
+    build: .
+    image: tfm-zonas-tensionadas:1.0.0
+    ports:
+      - "8000:8000"
+    environment:
+      ZT_MODELO: champion
+      ZT_LOG_FILE: /app/logs/api.jsonl
+    volumes:
+      - zt-logs:/app/logs
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys, urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4).status == 200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    restart: unless-stopped
+
+  lote:
+    image: tfm-zonas-tensionadas:1.0.0
+    profiles: ["lote"]
+    command: ["sh", "-c", "zt-preparar && zt-predecir && zt-monitorizar"]
+    environment:
+      ZT_LOG_FILE: /app/logs/lote.jsonl
+    volumes:
+      - zt-predicciones:/app/predictions
+      - zt-informes:/app/reports
+      - zt-logs:/app/logs
+
+volumes:
+  zt-logs:
+  zt-predicciones:
+  zt-informes:
