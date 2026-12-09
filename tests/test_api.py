@@ -110,3 +110,14 @@ def test_la_inferencia_produce_logs_json(cliente):
     assert "api_arranque" in eventos and "prediccion" in eventos and "peticion_invalida" in eventos
     pred = next(x for x in lineas if x["evento"] == "prediccion")
     assert {"ts", "nivel", "logger", "mensaje", "latencia_ms", "modelo_version", "renta_prevista"} <= set(pred)
+
+
+def test_cli_arranca_uvicorn_con_host_y_puerto(monkeypatch):
+    import uvicorn
+
+    llamadas = {}
+    monkeypatch.setattr(uvicorn, "run", lambda app, **kw: llamadas.update(app=app, **kw))
+    monkeypatch.setenv("ZT_PUERTO_API", "8123")
+    monkeypatch.setenv("ZT_API_PORT", "tcp://10.0.0.1:80")  # la inyecta Kubernetes por el Service zt-api
+    api.cli()
+    assert llamadas["app"] == "zonas_tensionadas.api:app" and llamadas["port"] == 8123

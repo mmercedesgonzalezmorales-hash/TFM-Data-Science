@@ -113,6 +113,8 @@ def test_smoke_entrenamiento(tmp_path, capsys):
     assert indice["alias"]["baseline"] == "v1" and "challenger" in indice["alias"]
     m = registro.cargar("v2", tmp_path)
     assert m.metadata["corte_entrenamiento"] == "2023Q4"
+    informe = (registro.carpeta(tmp_path) / "v2" / "informe.md").read_text(encoding="utf-8")
+    assert "Métricas del backtest" in informe and "log_renta" in informe
     assert m.metadata["version_datos"]["sha256_gold"]
     assert {c["nombre"] for c in m.firma["entrada"]} >= {"h", "base_r", "provincia"}
     for ref in m.referencia_deriva["variables"].values():

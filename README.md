@@ -165,7 +165,7 @@ La imagen se publica en Docker Hub al crear una etiqueta `vX.Y.Z` (workflow `pub
 | Gold e informe de calidad con la **versión de datos** | `data/gold/` (no versionado: se regenera) | `zt-preparar` |
 | Backtests y elección del modelo | `results/03_*` | `zt-backtest` |
 | Efectos, placebos, robustez, salida por municipio, gráficos | `results/04_*`, `results/05_*`, `results/figuras/` | `zt-evaluar` |
-| Versiones del modelo: `modelo.joblib`, `metadata.json` (métricas, versión de datos, librerías), `firma.json`, `referencia_deriva.json` | `models/registry/contrafactual/vN/` | `zt-entrenar` |
+| Versiones del modelo: `modelo.joblib`, `metadata.json` (métricas, versión de datos, librerías), `informe.md`, `firma.json`, `referencia_deriva.json` | `models/registry/contrafactual/vN/` | `zt-entrenar` |
 | Alias y su historial; decisiones de promoción | `registro.json`, `promociones.jsonl` | `zt-entrenar`, `zt-promocionar` |
 | Predicciones por lotes | `predictions/predicciones_<versión>_<origen>.csv` | `zt-predecir` |
 | Informe de deriva | `reports/deriva_<versión>_<trimestre>.json` | `zt-monitorizar` |

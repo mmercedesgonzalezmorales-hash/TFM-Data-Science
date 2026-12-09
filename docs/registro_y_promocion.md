@@ -9,6 +9,7 @@ numerada (`v1`, `v2`, …) que se crea al registrar y **nunca se sobrescribe** (
 |---|---|
 | `vN/modelo.joblib` | los dos estimadores entrenados (`log_renta` y `log_contratos`) |
 | `vN/metadata.json` | candidato y algoritmo, corte de entrenamiento (2023T4), parámetros (ventana, horizonte, muestra, semilla), **métricas del backtest**, métrica principal, **versión de datos** (instantánea, huella del Bronze y del Gold), contexto de mercado en el origen, versiones de librerías y commit |
+| `vN/informe.md` | resumen legible de la versión con la tabla de métricas del backtest |
 | `vN/firma.json` | **firma**: esquema de entrada (14 variables con tipo, rango o valores) y de salida (`cambio_log`) |
 | `vN/referencia_deriva.json` | deciles y proporciones de las variables de entrada en el entrenamiento: baseline para medir la deriva |
 | `registro.json` | índice de versiones, alias vigentes e historial de cada cambio de alias (de, a, motivo, fecha) |

@@ -9,6 +9,7 @@ carpeta, que nunca se sobrescribe:
         v1/                    primera versión registrada: queda identificada como baseline
             modelo.joblib      los estimadores entrenados (uno por variable: log_renta y log_contratos)
             metadata.json      candidato, parámetros, métricas del backtest, versión de datos, librerías...
+            informe.md         resumen legible de la versión y tabla de métricas
             firma.json         esquema de entrada y de salida del modelo
             referencia_deriva.json  distribución de las variables de entrada al entrenar (para medir deriva)
         v2/ ...
@@ -93,6 +94,7 @@ def registrar(
         (destino / nombre).write_text(
             json.dumps(contenido, indent=2, ensure_ascii=False, default=str), encoding="utf-8"
         )
+    (destino / "informe.md").write_text(informe_version(metadata), encoding="utf-8")
     indice["versiones"].append(
         {
             "version": version,
@@ -114,6 +116,36 @@ def registrar(
     if version == "v1":
         asignar_alias("baseline", version, "primera versión registrada", raiz)
     return version
+
+
+def informe_version(metadata: dict) -> str:
+    """Informe legible de una versión (se guarda como vN/informe.md junto al modelo)."""
+    lineas = [
+        f"# Modelo contrafactual · {metadata['version']}",
+        "",
+        f"- Algoritmo: {metadata.get('algoritmo', '')} (candidato {metadata.get('candidato')})",
+        f"- Registrada: {metadata['registrada']}",
+        f"- Corte de entrenamiento: {metadata.get('corte_entrenamiento')}",
+        f"- Métrica principal (error medio del grupo en los backtests, %): {metadata.get('metrica_principal')}",
+    ]
+    datos = metadata.get("version_datos") or {}
+    if datos:
+        lineas.append(
+            f"- Versión de datos: instantánea {datos.get('instantanea')} · "
+            f"SHA-256 del Gold {str(datos.get('sha256_gold', ''))[:12]}…"
+        )
+    metricas = metadata.get("metricas_backtest") or {}
+    if metricas:
+        columnas = list(next(iter(metricas.values())))
+        lineas += [
+            "",
+            "## Métricas del backtest (%)",
+            "",
+            "| variable | " + " | ".join(columnas) + " |",
+            "|---|" + "---:|" * len(columnas),
+        ]
+        lineas += [f"| {v} | " + " | ".join(str(m[c]) for c in columnas) + " |" for v, m in metricas.items()]
+    return "\n".join(lineas) + "\n"
 
 
 def asignar_alias(alias: str, version: str, motivo: str, raiz: Path | None = None) -> None:

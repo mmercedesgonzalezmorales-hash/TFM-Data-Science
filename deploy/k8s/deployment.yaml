@@ -13,6 +13,7 @@ spec:
     metadata:
       labels: {app: zt-api}
     spec:
+      enableServiceLinks: false  # sin variables ZT_API_* inyectadas por el Service
       securityContext:
         runAsNonRoot: true
         runAsUser: 10001

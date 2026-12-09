@@ -7,7 +7,7 @@ Carga el modelo ``champion`` del registro al arrancar y expone:
     POST /predict   previsión "sin ley" de renta y contratos para la historia de un municipio
 
 Arranque:
-    zt-api                     # http://0.0.0.0:8000  (variables ZT_API_HOST, ZT_API_PORT, ZT_MODELO)
+    zt-api                     # http://0.0.0.0:8000  (variables ZT_HOST_API, ZT_PUERTO_API, ZT_MODELO)
     uvicorn zonas_tensionadas.api:app
 
 Cada petición deja un log JSON con su latencia, la entrada resumida y el resultado.
@@ -173,8 +173,8 @@ def cli() -> None:
 
     uvicorn.run(
         "zonas_tensionadas.api:app",
-        host=os.environ.get("ZT_API_HOST", "0.0.0.0"),  # noqa: S104
-        port=int(os.environ.get("ZT_API_PORT", "8000")),
+        host=os.environ.get("ZT_HOST_API", "0.0.0.0"),  # noqa: S104
+        port=int(os.environ.get("ZT_PUERTO_API", "8000")),
         log_config=None,
     )
 
