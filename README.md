@@ -122,7 +122,9 @@ repositorio y dentro de la imagen de Docker, así que la forma más directa de u
 
 La fuente es el registro de fianzas del Incasòl (Generalitat de Catalunya). La instantánea usada está **versionada en
 el repositorio** (`data/snapshots/`, con su huella SHA-256 en `catalogo.json`), así que todo se reproduce sin conexión
-y con las mismas cifras. Origen y uso de cada carpeta: [`data/README.md`](data/README.md).
+y con las mismas cifras. Origen y uso de cada carpeta: [`data/README.md`](data/README.md). El análisis exploratorio (grupos, evolución de renta
+y contratos, tendencias previas a la ley, calidad y variables del modelo) está en
+[`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb).
 
 ```bash
 zt-preparar                    # Bronze -> Silver -> Gold desde la instantánea versionada (≈ 6 s)
@@ -212,7 +214,7 @@ latencia acotada, logs) y monitorización (umbrales de alerta).
    sobre las dependencias fijadas, tests con cobertura mínima del 85 %.
 2. **Smoke test del entrenamiento:** entrena, registra y promociona con la muestra del Gold.
 3. **Reproducción:** ejecuta todos los comandos documentados, comprueba que las cifras coinciden con las versionadas y
-   ejecuta el notebook.
+   ejecuta los dos notebooks.
 4. **Docker:** construye la imagen, espera a que el contenedor esté `healthy`, prueba la API y ejecuta el lote.
 5. **Despliegue:** crea un clúster Kubernetes (kind), aplica `deploy/k8s/`, espera al rollout, prueba el servicio y
    lanza el CronJob.
@@ -236,7 +238,7 @@ src/zonas_tensionadas/   paquete (datos, modelado, evaluacion, registro, entrena
                          inferencia, api, monitorizacion, logs, frontal)
 scripts/                 ejecuciones repetibles (pipeline completo, registro de modelos, scripts por entrega)
 tests/                   tests (pytest)
-notebooks/               análisis exploratorio y explicación del pipeline (ejecutado)
+notebooks/               01_eda (análisis exploratorio) y 02_preparacion_datos (pipeline paso a paso), ejecutados
 data/                    instantánea versionada, referencia del BOE y muestras (ver data/README.md)
 models/registry/         registro de modelos por carpetas versionadas
 results/                 resultados del TFM (efectos, placebos, robustez, salida por municipio)

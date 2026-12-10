@@ -105,14 +105,15 @@ jobs:
         run: |
           python scripts/comparar_resultados.py /tmp/esperado_results results
           git diff --exit-code -- data/sample docs/entregas/mockup/datos_mockup.js
-      - name: Ejecutar el notebook de principio a fin
+      - name: Ejecutar los notebooks de principio a fin
         run: |
           python - <<'PY'
           import nbformat
           from nbclient import NotebookClient
-          nb = nbformat.read("notebooks/02_preparacion_datos.ipynb", as_version=4)
-          NotebookClient(nb, timeout=600, kernel_name="python3", resources={"metadata": {"path": "notebooks"}}).execute()
-          print("notebook ejecutado sin errores")
+          for nombre in ("01_eda.ipynb", "02_preparacion_datos.ipynb"):
+              nb = nbformat.read(f"notebooks/{nombre}", as_version=4)
+              NotebookClient(nb, timeout=600, kernel_name="python3", resources={"metadata": {"path": "notebooks"}}).execute()
+              print(f"{nombre} ejecutado sin errores")
           PY
       - name: Diagnóstico (anotaciones visibles en el run)
         if: failure()
