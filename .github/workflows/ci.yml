@@ -3,7 +3,7 @@ name: CI
 
 on:
   push:
-    branches: [main, mlops]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -94,12 +94,11 @@ jobs:
           python -m ipykernel install --user --name python3
       - name: Ejecutar los comandos documentados en el README
         run: |
-          zt-preparar
-          zt-backtest
-          zt-evaluar
-          zt-frontal
-          zt-predecir
-          zt-monitorizar
+          set -o pipefail
+          for paso in zt-preparar zt-backtest zt-evaluar zt-frontal zt-predecir zt-monitorizar; do
+            echo "== $paso"
+            $paso 2>&1 | tee -a /tmp/reproduccion.log | tail -n 3
+          done
       - name: Las cifras regeneradas coinciden con las versionadas
         run: git diff --exit-code -- results/*.csv results/*.json data/sample docs/entregas/mockup/datos_mockup.js
       - name: Ejecutar el notebook de principio a fin
@@ -111,6 +110,16 @@ jobs:
           NotebookClient(nb, timeout=600, kernel_name="python3", resources={"metadata": {"path": "notebooks"}}).execute()
           print("notebook ejecutado sin errores")
           PY
+      - name: Diagnóstico (anotaciones visibles en el run)
+        if: failure()
+        run: |
+          anotar() {
+            salida=$(eval "$2" 2>&1 | tail -n 40 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')
+            echo "::error title=$1::$salida"
+          }
+          anotar "log" "tail -n 40 /tmp/reproduccion.log"
+          anotar "diferencias" "git diff --stat; git diff -U0 -- results/*.csv results/*.json | head -n 40"
+          anotar "pip" "pip list 2>/dev/null | grep -iE 'pandas|numpy|scikit|lightgbm|statsmodels|pyarrow'"
 
   docker:
     name: Imagen Docker · build, health check y lote
