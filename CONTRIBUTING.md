@@ -18,8 +18,8 @@ zt-preparar            # Gold desde la instantánea versionada (lo necesitan alg
 - Se abre un pull request contra `main`. **Solo se fusiona si CI está en verde** (quality gate, smoke test de
   entrenamiento, reproducción, Docker y despliegue) y otra persona lo ha revisado.
 - Fusión con *squash* y mensaje descriptivo; la rama se borra después.
-- Las versiones se publican con una etiqueta semántica sobre `main`: `git tag v1.0.1 && git push origin v1.0.1`.
-  La etiqueta dispara `publicacion.yml` (wheel en PyPI e imagen en Docker Hub). Antes, sube la versión en `pyproject.toml` y en
+- Las versiones se publican creando una release en GitHub sobre `main` (*Releases → Draft a new release*, etiqueta
+  semántica `v1.0.1`). Al publicarla se ejecuta `publicacion.yml` (wheel en PyPI e imagen en Docker Hub). Antes, sube la versión en `pyproject.toml` y en
   `src/zonas_tensionadas/__init__.py` (un test comprueba que coinciden); la etiqueta lleva ese mismo número.
 
 ## Antes de abrir un pull request

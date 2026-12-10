@@ -107,7 +107,7 @@ Comprobación rápida: `zt-predecir --help` muestra la ayuda de la inferencia po
 
 ### Instalación desde los paquetes publicados
 
-Cada versión etiquetada (`vX.Y.Z`) se publica automáticamente:
+Cada release de GitHub (`vX.Y.Z`) se publica automáticamente:
 
 ```bash
 pip install tfm-zonas-tensionadas==1.0.0                     # PyPI: https://pypi.org/project/tfm-zonas-tensionadas/
@@ -172,7 +172,7 @@ de modelos y la instantánea de datos. **Qué se ejecuta en Docker:**
 | Los dos servicios | `docker compose up -d api` y `docker compose --profile lote run --rm lote` | `docker-compose.yml` |
 
 La imagen se publica en Docker Hub (`meri444/tfm-zonas-tensionadas`) y el wheel en PyPI (`tfm-zonas-tensionadas`) al
-crear una etiqueta `vX.Y.Z` (workflow `publicacion.yml`).
+publicar una release `vX.Y.Z` en GitHub (workflow `publicacion.yml`).
 
 ## Artefactos y metadatos que genera
 
