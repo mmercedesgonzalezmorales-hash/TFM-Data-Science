@@ -11,7 +11,7 @@
 | `kustomization.yaml` | `deploy/k8s/` | agrupa todo para `kubectl apply -k` |
 
 La imagen es la del `Dockerfile` (`tfm-zonas-tensionadas:1.0.0`). Para usar la publicada en Docker Hub:
-`cd deploy/k8s && kustomize edit set image tfm-zonas-tensionadas=<usuario>/tfm-zonas-tensionadas:v1.0.0`.
+`cd deploy/k8s && kustomize edit set image tfm-zonas-tensionadas=meri444/tfm-zonas-tensionadas:v1.0.0`.
 
 ## Cómo se aplica
 

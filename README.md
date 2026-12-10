@@ -105,6 +105,19 @@ pip install --no-deps -e .                               # el paquete y sus coma
 
 Comprobación rápida: `zt-predecir --help` muestra la ayuda de la inferencia por lotes.
 
+### Instalación desde los paquetes publicados
+
+Cada versión etiquetada (`vX.Y.Z`) se publica automáticamente:
+
+```bash
+pip install tfm-zonas-tensionadas==1.0.0                     # PyPI: https://pypi.org/project/tfm-zonas-tensionadas/
+docker pull meri444/tfm-zonas-tensionadas:v1.0.0              # Docker Hub: https://hub.docker.com/r/meri444/tfm-zonas-tensionadas
+docker run -p 8000:8000 meri444/tfm-zonas-tensionadas:v1.0.0  # API lista en http://localhost:8000/docs
+```
+
+El paquete de PyPI trae el código y los comandos `zt-*`; los datos versionados y el registro de modelos están en este
+repositorio y dentro de la imagen de Docker, así que la forma más directa de usar la API es la imagen.
+
 ## Datos
 
 La fuente es el registro de fianzas del Incasòl (Generalitat de Catalunya). La instantánea usada está **versionada en
@@ -155,7 +168,8 @@ de modelos y la instantánea de datos. **Qué se ejecuta en Docker:**
 | Lote | `docker run --rm tfm-zonas-tensionadas:1.0.0 sh -c "zt-preparar && zt-predecir && zt-monitorizar"` | datos, inferencia por lotes y deriva |
 | Los dos servicios | `docker compose up -d api` y `docker compose --profile lote run --rm lote` | `docker-compose.yml` |
 
-La imagen se publica en Docker Hub al crear una etiqueta `vX.Y.Z` (workflow `publicacion.yml`).
+La imagen se publica en Docker Hub (`meri444/tfm-zonas-tensionadas`) y el wheel en PyPI (`tfm-zonas-tensionadas`) al
+crear una etiqueta `vX.Y.Z` (workflow `publicacion.yml`).
 
 ## Artefactos y metadatos que genera
 

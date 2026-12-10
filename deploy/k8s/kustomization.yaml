@@ -6,4 +6,4 @@ resources:
   - service.yaml
   - cronjob.yaml
 # Para desplegar la imagen publicada en Docker Hub:
-#   kustomize edit set image tfm-zonas-tensionadas=<usuario>/tfm-zonas-tensionadas:1.0.0
+#   kustomize edit set image tfm-zonas-tensionadas=meri444/tfm-zonas-tensionadas:v1.0.0
