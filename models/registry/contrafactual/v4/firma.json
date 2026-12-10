@@ -1,0 +1,102 @@
+{
+  "descripcion": "Previsión 'sin ley' del cambio de cada variable respecto al nivel base del municipio. Hay un estimador por variable (log_renta, log_contratos); los dos reciben la misma entrada.",
+  "entrada": [
+    {
+      "nombre": "h",
+      "tipo": "int",
+      "rango": [
+        1,
+        10
+      ],
+      "descripcion": "trimestres desde el origen"
+    },
+    {
+      "nombre": "base_r",
+      "tipo": "float",
+      "descripcion": "log de la renta media del último año (€/mes)"
+    },
+    {
+      "nombre": "var_anual_r",
+      "tipo": "float",
+      "descripcion": "cambio del log de la renta en el último año"
+    },
+    {
+      "nombre": "pendiente_r",
+      "tipo": "float",
+      "descripcion": "pendiente trimestral del log de la renta (8 trim.)"
+    },
+    {
+      "nombre": "volatilidad_r",
+      "tipo": "float",
+      "descripcion": "desviación típica del cambio trimestral (renta)"
+    },
+    {
+      "nombre": "base_c",
+      "tipo": "float",
+      "descripcion": "log(1 + contratos) medio del último año"
+    },
+    {
+      "nombre": "var_anual_c",
+      "tipo": "float",
+      "descripcion": "cambio del log de contratos en el último año"
+    },
+    {
+      "nombre": "pendiente_c",
+      "tipo": "float",
+      "descripcion": "pendiente trimestral del log de contratos"
+    },
+    {
+      "nombre": "volatilidad_c",
+      "tipo": "float",
+      "descripcion": "desviación típica del cambio trimestral (contratos)"
+    },
+    {
+      "nombre": "mercado_var_anual_r",
+      "tipo": "float",
+      "descripcion": "mediana catalana de var_anual_r en el origen"
+    },
+    {
+      "nombre": "mercado_var_anual_c",
+      "tipo": "float",
+      "descripcion": "mediana catalana de var_anual_c en el origen"
+    },
+    {
+      "nombre": "ley_2020_en_objetivo",
+      "tipo": "int",
+      "valores": [
+        0,
+        1
+      ],
+      "descripcion": "1 si el trimestre objetivo cae en la ley catalana 11/2020 (2020T4–2022T1)"
+    },
+    {
+      "nombre": "provincia",
+      "tipo": "str",
+      "valores": [
+        "08",
+        "17",
+        "25",
+        "43"
+      ],
+      "descripcion": "código INE de provincia"
+    },
+    {
+      "nombre": "trimestre_objetivo",
+      "tipo": "int",
+      "valores": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "descripcion": "trimestre del año previsto"
+    }
+  ],
+  "salida": [
+    {
+      "nombre": "cambio_log",
+      "tipo": "float",
+      "descripcion": "valor previsto (en log) menos el nivel base; previsto = exp(base + cambio) en renta, expm1(base + cambio) en contratos"
+    }
+  ]
+}

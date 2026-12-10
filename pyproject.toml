@@ -1,0 +1,102 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tfm-zonas-tensionadas"
+version = "1.0.0"
+description = "Efecto de las zonas de mercado residencial tensionado sobre el alquiler en Cataluña: previsión 'sin ley' con ML, evaluación y servicio de inferencia."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11,<3.14"
+authors = [{ name = "María Mercedes González Morales" }]
+keywords = ["mlops", "vivienda", "alquiler", "inferencia causal", "cataluña"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: OS Independent",
+    "Intended Audience :: Science/Research",
+]
+# Versiones fijadas: con ellas se reproducen exactamente las cifras de results/
+dependencies = [
+    "pandas==2.3.3",
+    "numpy==2.3.5",
+    "scipy==1.16.3",
+    "scikit-learn==1.7.2",
+    "lightgbm==4.6.0",
+    "statsmodels==0.14.6",
+    "matplotlib==3.10.8",
+    "pyarrow==26.0.1",
+    "joblib==1.5.2",
+    "fastapi==0.166.0",
+    "uvicorn==0.56.0",
+    "pydantic==2.14.4",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest==9.2.0",
+    "pytest-cov==7.1.0",
+    "httpx==0.28.1",
+    "ruff==0.17.6",
+    "pip-audit==2.10.1",
+    "detect-secrets==1.5.0",
+    "nbformat==5.11.1",
+    "nbclient==0.11.0",
+    "ipykernel==7.4.0",
+    "build==1.6.1",
+]
+
+[project.urls]
+Repository = "https://github.com/mmercedesgonzalezmorales-hash/TFM-Data-Science"
+
+# Puntos de entrada de la aplicación (se instalan como comandos)
+[project.scripts]
+zt-preparar = "zonas_tensionadas.datos:cli"
+zt-backtest = "zonas_tensionadas.modelado:cli"
+zt-entrenar = "zonas_tensionadas.entrenamiento:cli"
+zt-promocionar = "zonas_tensionadas.promocion:cli"
+zt-predecir = "zonas_tensionadas.inferencia:cli"
+zt-evaluar = "zonas_tensionadas.evaluacion:cli"
+zt-api = "zonas_tensionadas.api:cli"
+zt-monitorizar = "zonas_tensionadas.monitorizacion:cli"
+zt-metricas-logs = "zonas_tensionadas.monitorizacion:cli_logs"
+zt-frontal = "zonas_tensionadas.frontal:cli"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "datos_completos: necesita el Gold completo (se genera con zt-preparar desde la instantánea versionada)",
+]
+
+[tool.coverage.run]
+source = ["zonas_tensionadas"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 85
+show_missing = true
+skip_covered = false
+exclude_also = ["if __name__ == .__main__.:"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["notebooks", "docs"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "N", "C4", "SIM", "RUF"]
+ignore = [
+    "N802", "N803", "N806",  # nombres de variables y funciones en español con mayúsculas (M, X, B...)
+    "RUF001", "RUF002", "RUF003",  # caracteres tipográficos en textos en español (–, ×, ’)
+    "S101",  # assert en comprobaciones de calidad de datos y en tests
+    "N812", "N818",  # alias cortos de módulos (modelado as M) y excepciones con nombre en español
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S", "B"]

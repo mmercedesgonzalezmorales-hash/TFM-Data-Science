@@ -1,0 +1,201 @@
+# Integración continua con quality gates. Cualquier paso en rojo deja el run en rojo y bloquea la fusión.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  IMAGEN: tfm-zonas-tensionadas:1.0.0
+
+jobs:
+  calidad:
+    name: Quality gate · lint, secretos, seguridad, tests y cobertura
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements-dev.lock
+      - name: Instalar dependencias con versiones fijadas
+        run: |
+          pip install -r requirements-dev.lock
+          pip install --no-deps -e .
+      - name: Lint (ruff)
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Escaneo de secretos (detect-secrets)
+        run: git ls-files -z | xargs -0 detect-secrets-hook --baseline .secrets.baseline
+      - name: Seguridad de dependencias (pip-audit)
+        run: pip-audit -r requirements-dev.lock --progress-spinner off
+      - name: Datos desde la instantánea versionada (Bronze -> Gold)
+        run: zt-preparar
+      - name: Tests con cobertura (umbral 85 %)
+        run: pytest --cov --cov-report=term-missing --cov-report=xml --junitxml=pytest.xml
+      - name: Guardar informes de tests y cobertura
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tests-y-cobertura
+          path: |
+            coverage.xml
+            pytest.xml
+
+  entrenamiento-smoke:
+    name: Smoke test del entrenamiento
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements.lock
+      - name: Instalar
+        run: |
+          pip install -r requirements.lock
+          pip install --no-deps .
+      - name: Entrenamiento mínimo, registro y promoción en un registro temporal
+        run: |
+          zt-entrenar --smoke --candidatos B0,M1 --registro /tmp/registro-smoke
+          zt-promocionar --registro /tmp/registro-smoke
+          cat /tmp/registro-smoke/contrafactual/registro.json
+
+  reproduccion:
+    name: Reproducción completa del pipeline y del notebook
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+          cache-dependency-path: requirements-dev.lock
+      - name: Instalar
+        run: |
+          pip install -r requirements-dev.lock
+          pip install --no-deps -e .
+          python -m ipykernel install --user --name python3
+      - name: Ejecutar los comandos documentados en el README
+        run: |
+          set -o pipefail
+          for paso in zt-preparar zt-backtest zt-evaluar zt-frontal zt-predecir zt-monitorizar; do
+            echo "== $paso"
+            $paso 2>&1 | tee -a /tmp/reproduccion.log | tail -n 3
+          done
+      - name: Las cifras regeneradas coinciden con las versionadas
+        run: git diff --exit-code -- results/*.csv results/*.json data/sample docs/entregas/mockup/datos_mockup.js
+      - name: Ejecutar el notebook de principio a fin
+        run: |
+          python - <<'PY'
+          import nbformat
+          from nbclient import NotebookClient
+          nb = nbformat.read("notebooks/02_preparacion_datos.ipynb", as_version=4)
+          NotebookClient(nb, timeout=600, kernel_name="python3", resources={"metadata": {"path": "notebooks"}}).execute()
+          print("notebook ejecutado sin errores")
+          PY
+      - name: Diagnóstico (anotaciones visibles en el run)
+        if: failure()
+        run: |
+          anotar() {
+            salida=$(eval "$2" 2>&1 | tail -n 40 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')
+            echo "::error title=$1::$salida"
+          }
+          anotar "log" "tail -n 40 /tmp/reproduccion.log"
+          anotar "diferencias" "git diff --stat; git diff -U0 -- results/*.csv results/*.json | head -n 40"
+          anotar "pip" "pip list 2>/dev/null | grep -iE 'pandas|numpy|scikit|lightgbm|statsmodels|pyarrow'"
+
+  docker:
+    name: Imagen Docker · build, health check y lote
+    needs: [calidad]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Construir la imagen
+        run: docker build -t "$IMAGEN" .
+      - name: Validar docker-compose
+        run: docker compose config --quiet
+      - name: Arrancar la API y esperar al health check del contenedor
+        run: |
+          docker run -d --name zt-api -p 8000:8000 "$IMAGEN"
+          for i in $(seq 1 30); do
+            estado=$(docker inspect --format '{{.State.Health.Status}}' zt-api)
+            echo "health: $estado"
+            [ "$estado" = "healthy" ] && break
+            sleep 3
+          done
+          test "$(docker inspect --format '{{.State.Health.Status}}' zt-api)" = "healthy"
+      - name: Probar la API con un input de ejemplo
+        run: |
+          curl -fsS http://localhost:8000/health
+          curl -fsS -X POST http://localhost:8000/predict -H 'Content-Type: application/json' \
+            -d @deploy/ejemplo_peticion.json
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8000/predict \
+            -H 'Content-Type: application/json' -d '{"provincia": "99"}')" = "422"
+      - name: Ejecutar el lote dentro de la imagen
+        run: docker run --rm "$IMAGEN" sh -c "zt-preparar && zt-predecir && zt-monitorizar"
+      - name: Logs del contenedor
+        if: always()
+        run: docker logs zt-api
+
+  despliegue:
+    name: Despliegue en Kubernetes (kind) y verificación
+    needs: [docker]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - name: Construir la imagen
+        run: docker build -t "$IMAGEN" .
+      - name: Crear clúster de Kubernetes efímero (kind)
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: zt
+      - name: Cargar la imagen en el clúster y aplicar los manifiestos
+        run: |
+          kind load docker-image "$IMAGEN" --name zt
+          kubectl apply -k deploy/k8s
+          kubectl -n zonas-tensionadas rollout status deployment/zt-api --timeout=300s
+          kubectl -n zonas-tensionadas get deploy,pods,svc,cronjob -o wide
+      - name: Verificar el servicio expuesto
+        run: |
+          kubectl -n zonas-tensionadas port-forward svc/zt-api 8080:80 > /tmp/pf.log 2>&1 &
+          for i in $(seq 1 20); do curl -fsS http://localhost:8080/health && break; sleep 3; done
+          curl -fsS http://localhost:8080/health
+          curl -fsS -X POST http://localhost:8080/predict -H 'Content-Type: application/json' \
+            -d @deploy/ejemplo_peticion.json
+      - name: Lanzar el CronJob trimestral a mano y esperar a que termine
+        run: |
+          kubectl -n zonas-tensionadas create job lote-ci --from=cronjob/zt-lote-trimestral
+          kubectl -n zonas-tensionadas wait --for=condition=complete job/lote-ci --timeout=600s
+          kubectl -n zonas-tensionadas logs job/lote-ci | tail -n 5
+      - name: Diagnóstico (anotaciones visibles en el run)
+        if: failure()
+        run: |
+          anotar() {
+            salida=$(eval "$2" 2>&1 | tail -n 60 | sed 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')
+            echo "::error title=$1::$salida"
+          }
+          anotar "pods" "kubectl -n zonas-tensionadas get pods -o wide"
+          anotar "describe pods" "kubectl -n zonas-tensionadas describe pods | grep -A25 -E '^(Name:|Events:)'"
+          anotar "logs api" "kubectl -n zonas-tensionadas logs -l app=zt-api --tail=40 --all-containers"
+          anotar "logs lote" "kubectl -n zonas-tensionadas logs job/lote-ci --tail=40"
+          anotar "port-forward" "cat /tmp/pf.log"
+          anotar "eventos" "kubectl get events -A --sort-by=.lastTimestamp"

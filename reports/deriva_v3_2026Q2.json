@@ -1,0 +1,59 @@
+{
+  "modelo_version": "v3",
+  "origen_referencia": "2023Q4",
+  "origen_actual": "2026Q2",
+  "municipios": 250,
+  "estado": "alerta",
+  "umbral_alerta": 0.25,
+  "umbral_aviso": 0.1,
+  "variables": {
+    "base_r": {
+      "psi": 0.3812,
+      "estado": "alerta",
+      "media_referencia": 6.3785,
+      "media_actual": 6.5471
+    },
+    "var_anual_r": {
+      "psi": 0.0897,
+      "estado": "estable",
+      "media_referencia": 0.0347,
+      "media_actual": 0.034
+    },
+    "pendiente_r": {
+      "psi": 0.0886,
+      "estado": "estable",
+      "media_referencia": 0.0086,
+      "media_actual": 0.0076
+    },
+    "volatilidad_r": {
+      "psi": 0.0543,
+      "estado": "estable",
+      "media_referencia": 0.0868,
+      "media_actual": 0.0945
+    },
+    "base_c": {
+      "psi": 0.1622,
+      "estado": "aviso",
+      "media_referencia": 3.8944,
+      "media_actual": 3.6127
+    },
+    "var_anual_c": {
+      "psi": 0.1507,
+      "estado": "aviso",
+      "media_referencia": 0.0022,
+      "media_actual": -0.0539
+    },
+    "pendiente_c": {
+      "psi": 0.1326,
+      "estado": "aviso",
+      "media_referencia": 0.0007,
+      "media_actual": -0.0113
+    },
+    "volatilidad_c": {
+      "psi": 0.0476,
+      "estado": "estable",
+      "media_referencia": 0.3138,
+      "media_actual": 0.2907
+    }
+  }
+}

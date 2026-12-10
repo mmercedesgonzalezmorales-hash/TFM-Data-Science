@@ -1,5 +1,5 @@
 """
-Entrega 02 · Pipeline Bronze -> Silver -> Gold
+Datos · Pipeline Bronze -> Silver -> Gold (Entrega 02)
 
 Pregunta del proyecto: ¿qué efecto tuvo la declaración de zonas de mercado residencial
 tensionado (Ley 12/2023) sobre la renta del alquiler y los contratos nuevos registrados en Cataluña?
@@ -11,38 +11,50 @@ Fuentes:
   - BOE: relación de municipios declarados zona tensionada (BOE-A-2024-5214 y BOE-A-2024-20576),
     transcrita en data/referencia/municipios_tensionados.csv.
 
+Versionado de datos: la instantánea usada en el proyecto está en data/snapshots/ (comprimida) y su huella
+SHA-256 en data/snapshots/catalogo.json. Por defecto el pipeline parte de esa instantánea, así que cualquiera
+reproduce exactamente las mismas cifras sin depender de que la fuente siga publicando lo mismo.
+
 Uso (desde la raíz del repositorio):
-    python src/preparacion_datos.py            # descarga el CSV si falta y genera Silver y Gold
-    python src/preparacion_datos.py --offline  # no descarga: usa data/raw tal cual
+    zt-preparar                       # parte de la instantánea versionada (por defecto)
+    zt-preparar --fuente descarga     # descarga la versión más reciente del portal (puede cambiar las cifras)
 
 Salidas:
     data/raw/      incasol_fianzas_municipi.csv + bronze_metadata.json   (Bronze, sin modificar)
     data/silver/   fianzas_trimestral.parquet, fianzas_anual.parquet
-    data/gold/     panel_municipio_trimestre.parquet + informe_calidad.json
+    data/gold/     panel_municipio_trimestre.parquet + informe_calidad.json (incluye la versión de datos)
     data/sample/   muestras pequeñas (Bronze y Gold) que sí se suben al repo
 """
 
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
 import json
 import re
+import shutil
 import unicodedata
 import urllib.request
-import warnings
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-ROOT = Path(__file__).resolve().parents[1]
-RAW, SILVER, GOLD, SAMPLE, REF = (ROOT / "data" / d for d in ("raw", "silver", "gold", "sample", "referencia"))
+from zonas_tensionadas import logs
+from zonas_tensionadas.rutas import RAIZ as ROOT
+
+log = logs.get_logger("datos")
+
+RAW, SILVER, GOLD, SAMPLE, REF, SNAPSHOTS = (
+    ROOT / "data" / d for d in ("raw", "silver", "gold", "sample", "referencia", "snapshots")
+)
+CATALOGO = SNAPSHOTS / "catalogo.json"
 
 URL = "https://analisi.transparenciacatalunya.cat/api/v3/views/qww9-bvhh/export.csv?accessType=DOWNLOAD"
 FICHERO_RAW = RAW / "incasol_fianzas_municipi.csv"
-# Hash de la instantánea usada en esta entrega (descargada el 15/11/2026, datos hasta 2026 T2).
+# Hash de la instantánea usada en el proyecto (descargada el 15/11/2026, datos hasta 2026 T2).
 # La fuente se actualiza cada trimestre: un hash distinto no es un error, solo una versión más nueva.
 SHA256_REFERENCIA = "602427170c393b4763e0118c48c1c5d52281d3eeea117750666fee8d7b6857a7"
 
@@ -71,32 +83,60 @@ def sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def descargar_bronze(offline: bool = False) -> dict:
-    """Descarga el CSV tal cual (si no existe) y registra su huella. Nunca lo modifica."""
+def instantanea_vigente() -> dict:
+    """Entrada del catálogo de la instantánea vigente (data/snapshots/catalogo.json)."""
+    cat = json.loads(CATALOGO.read_text(encoding="utf-8"))
+    return next(i for i in cat["instantaneas"] if i["id"] == cat["vigente"])
+
+
+def restaurar_instantanea() -> dict:
+    """Descomprime la instantánea vigente en data/raw/ y comprueba que su huella es la del catálogo."""
+    inst = instantanea_vigente()
+    origen = SNAPSHOTS / inst["fichero"]
+    if sha256(origen) != inst["sha256_gz"]:
+        raise ValueError(f"La instantánea {origen.name} no coincide con su huella del catálogo")
     RAW.mkdir(parents=True, exist_ok=True)
-    if not FICHERO_RAW.exists():
-        if offline:
-            raise FileNotFoundError(
-                f"Falta {FICHERO_RAW}. Descárgalo desde {URL} o ejecuta sin --offline."
-            )
-        print(f"Descargando {URL} ...")
+    with gzip.open(origen, "rb") as f, open(FICHERO_RAW, "wb") as g:
+        shutil.copyfileobj(f, g)
+    log.info("instantánea restaurada", extra={"evento": "instantanea_restaurada", "instantanea": inst["id"]})
+    return inst
+
+
+def descargar_bronze(fuente: str = "instantanea") -> dict:
+    """Prepara el Bronze (el CSV tal cual) y registra su huella. Nunca lo modifica.
+
+    fuente="instantanea": usa la instantánea versionada en data/snapshots/ (reproducible, por defecto).
+    fuente="descarga":    descarga la versión actual del portal de la Generalitat.
+    fuente="local":       usa data/raw/ tal cual (sin descargar ni restaurar)."""
+    RAW.mkdir(parents=True, exist_ok=True)
+    inst = None
+    if fuente == "instantanea":
+        inst = restaurar_instantanea()
+    elif fuente == "descarga":
+        log.info("descargando la fuente", extra={"evento": "descarga", "url": URL})
         urllib.request.urlretrieve(URL, FICHERO_RAW)
+    elif not FICHERO_RAW.exists():
+        raise FileNotFoundError(f"Falta {FICHERO_RAW}. Usa --fuente instantanea o --fuente descarga.")
     huella = sha256(FICHERO_RAW)
     if huella != SHA256_REFERENCIA:
-        warnings.warn(
-            "El CSV no coincide con la instantánea de referencia de esta entrega "
-            "(probablemente es una actualización trimestral posterior). Las cifras pueden variar ligeramente."
+        log.warning(
+            "El CSV no coincide con la instantánea de referencia (probablemente es una actualización "
+            "trimestral posterior). Las cifras pueden variar ligeramente.",
+            extra={"evento": "huella_distinta", "sha256": huella},
         )
     meta = {
         "fuente": "Incasòl - Registre de fiances de lloguer d'habitatges per municipi",
         "url": URL,
-        "licencia": "Condiciones de uso del portal de datos abiertos de la Generalitat (reutilización libre citando la fuente)",
+        "licencia": "Condiciones de uso del portal de datos abiertos de la Generalitat "
+        "(reutilización libre citando la fuente)",
         "atribucion": "Departament de Territori, Habitatge i Transició Ecològica - Incasòl",
         "fichero": FICHERO_RAW.name,
+        "origen": fuente,
+        "instantanea": inst["id"] if inst else None,
         "sha256": huella,
         "coincide_con_referencia": huella == SHA256_REFERENCIA,
         "bytes": FICHERO_RAW.stat().st_size,
-        "registrado": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "registrado": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     (RAW / "bronze_metadata.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False))
     return meta
@@ -179,18 +219,24 @@ def a_silver(bronze: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     trim["trimestre"] = trim["periodo"].map(TRIMESTRES)
     trim["periodo_q"] = pd.PeriodIndex.from_fields(year=trim["anio"], quarter=trim["trimestre"], freq="Q")
     trim = trim[trim["periodo_q"] >= PRIMER_TRIMESTRE]
-    trim = trim[cols[:3] + ["trimestre", "periodo_q"] + cols[3:]].reset_index(drop=True)
-    log["descartadas_periodos_acumulados"] = int((~df["periodo"].isin(list(TRIMESTRES) + [ANUAL])).sum())
+    trim = trim[[*cols[:3], "trimestre", "periodo_q", *cols[3:]]].reset_index(drop=True)
+    log["descartadas_periodos_acumulados"] = int((~df["periodo"].isin([*list(TRIMESTRES), ANUAL])).sum())
 
     # Coherencia: la suma de contratos trimestrales debe igualar al dato anual
     suma = trim.groupby(["codigo_ine", "anio"])["contratos"].sum()
-    comp = anual.set_index(["codigo_ine", "anio"])["contratos"].to_frame("anual").join(suma.rename("suma_trim"), how="inner")
+    comp = (
+        anual.set_index(["codigo_ine", "anio"])["contratos"]
+        .to_frame("anual")
+        .join(suma.rename("suma_trim"), how="inner")
+    )
     completos = trim.groupby(["codigo_ine", "anio"]).size().eq(4)
     comp = comp[completos.reindex(comp.index, fill_value=False)]
     log["coherencia_anual_vs_trimestral"] = {
         "municipio_anio_comparados": len(comp),
         "coinciden_exactamente_pct": round(float((comp["anual"] == comp["suma_trim"]).mean() * 100), 2),
-        "diferencia_mediana_pct": round(float(((comp["suma_trim"] - comp["anual"]).abs() / comp["anual"]).median() * 100), 2),
+        "diferencia_mediana_pct": round(
+            float(((comp["suma_trim"] - comp["anual"]).abs() / comp["anual"]).median() * 100), 2
+        ),
     }
     return trim, anual, log
 
@@ -208,7 +254,11 @@ def tratamiento(municipios: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     assert not sin, f"Municipios del BOE sin código: {sin}"
     out = m[["codigo_ine", "ola", "fecha_efectos"]].drop_duplicates("codigo_ine")
     out["fecha_efectos"] = pd.to_datetime(out["fecha_efectos"])
-    return out, {"municipios_tensionados_cruzados": len(out), "ola_1": int((out.ola == 1).sum()), "ola_2": int((out.ola == 2).sum())}
+    return out, {
+        "municipios_tensionados_cruzados": len(out),
+        "ola_1": int((out.ola == 1).sum()),
+        "ola_2": int((out.ola == 2).sum()),
+    }
 
 
 # --------------------------------------------------------------------------------------------- Gold
@@ -237,7 +287,9 @@ def a_gold(trim: pd.DataFrame, trat: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     inicio_q, fin_q = g["periodo_q"].dt.start_time, g["periodo_q"].dt.end_time.dt.normalize()
     dias_q = (fin_q - inicio_q).dt.days + 1
     dias_vigente = (fin_q - g["fecha_efectos"].clip(lower=inicio_q)).dt.days + 1
-    g["fraccion_trimestre_vigente"] = (dias_vigente.clip(lower=0) / dias_q).where(g["ola"] > 0, 0.0).fillna(0.0).clip(upper=1).round(3)
+    g["fraccion_trimestre_vigente"] = (
+        (dias_vigente.clip(lower=0) / dias_q).where(g["ola"] > 0, 0.0).fillna(0.0).clip(upper=1).round(3)
+    )
     g["post"] = (g["ola"] > 0) & (g["periodo_q"] >= g["primer_trimestre_tratado"])
     g["trimestres_desde_tratamiento"] = np.where(
         g["ola"] > 0,
@@ -271,13 +323,33 @@ def a_gold(trim: pd.DataFrame, trat: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     g["fecha_trimestre"] = g["periodo_q"].dt.start_time
     g["periodo"] = g["periodo_q"].astype(str)
     cols = [
-        "codigo_ine", "municipio", "periodo", "fecha_trimestre", "anio", "trimestre",
-        "contratos", "renta_media", "tramo_renta", "fila_en_fuente", "renta_disponible", "renta_no_publicada",
-        "log_renta", "log_contratos",
-        "ola", "grupo", "fecha_efectos", "trimestre_transicion", "fraccion_trimestre_vigente", "post",
+        "codigo_ine",
+        "municipio",
+        "periodo",
+        "fecha_trimestre",
+        "anio",
+        "trimestre",
+        "contratos",
+        "renta_media",
+        "tramo_renta",
+        "fila_en_fuente",
+        "renta_disponible",
+        "renta_no_publicada",
+        "log_renta",
+        "log_contratos",
+        "ola",
+        "grupo",
+        "fecha_efectos",
+        "trimestre_transicion",
+        "fraccion_trimestre_vigente",
+        "post",
         "trimestres_desde_tratamiento",
-        "periodo_ley_catalana_2020", "trimestre_anomalo_fuente", "cobertura_renta", "muestra_principal",
-        "cobertura_renta_pre", "muestra_pre_tratamiento",
+        "periodo_ley_catalana_2020",
+        "trimestre_anomalo_fuente",
+        "cobertura_renta",
+        "muestra_principal",
+        "cobertura_renta_pre",
+        "muestra_pre_tratamiento",
     ]
     g = g[cols].sort_values(["codigo_ine", "periodo"]).reset_index(drop=True)
 
@@ -291,14 +363,22 @@ def a_gold(trim: pd.DataFrame, trat: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
         "filas_sin_renta_pct": round(float((~g["renta_disponible"]).mean() * 100), 1),
         "filas_renta_no_publicada": int(g["renta_no_publicada"].sum()),
         "filas_trimestre_transicion": int(g["trimestre_transicion"].sum()),
-        "fraccion_vigente_transicion": g.loc[g["trimestre_transicion"]].groupby("ola")["fraccion_trimestre_vigente"].first().to_dict(),
+        "fraccion_vigente_transicion": g.loc[g["trimestre_transicion"]]
+        .groupby("ola")["fraccion_trimestre_vigente"]
+        .first()
+        .to_dict(),
         "municipios_por_grupo": g.drop_duplicates("codigo_ine")["grupo"].value_counts().to_dict(),
         "trimestres_anomalos_fuente": [str(q) for q in anomalos],
         "umbral_cobertura_renta": UMBRAL_COBERTURA,
         "muestra_principal_por_grupo": pm["grupo"].value_counts().to_dict(),
         "muestra_principal_filas": int(g["muestra_principal"].sum()),
-        "muestra_principal_pct_contratos": round(float(g.loc[g["muestra_principal"], "contratos"].sum() / g["contratos"].sum() * 100), 1),
-        "muestra_pre_tratamiento_por_grupo": g[g["muestra_pre_tratamiento"]].drop_duplicates("codigo_ine")["grupo"].value_counts().to_dict(),
+        "muestra_principal_pct_contratos": round(
+            float(g.loc[g["muestra_principal"], "contratos"].sum() / g["contratos"].sum() * 100), 1
+        ),
+        "muestra_pre_tratamiento_por_grupo": g[g["muestra_pre_tratamiento"]]
+        .drop_duplicates("codigo_ine")["grupo"]
+        .value_counts()
+        .to_dict(),
         "comparacion_muestras": comparar_muestras(g),
     }
     return g, resumen
@@ -331,12 +411,12 @@ def guardar_muestras(bronze: pd.DataFrame, gold: pd.DataFrame) -> None:
     gm.to_csv(SAMPLE / "gold_muestra.csv", index=False)
 
 
-def main(offline: bool = False) -> dict:
-    meta = descargar_bronze(offline)
+def main(fuente: str = "instantanea") -> dict:
+    meta = descargar_bronze(fuente)
     bronze = leer_bronze()
-    trim, anual, log = a_silver(bronze)
+    trim, anual, log_silver = a_silver(bronze)
     trat, log_t = tratamiento(bronze.rename(columns=COLUMNAS).assign(codigo_ine=lambda d: d["codigo_ine"].str.zfill(5)))
-    log.update(log_t)
+    log_silver.update(log_t)
 
     SILVER.mkdir(parents=True, exist_ok=True)
     trim.assign(periodo_q=trim["periodo_q"].astype(str)).to_parquet(SILVER / "fianzas_trimestral.parquet", index=False)
@@ -346,14 +426,52 @@ def main(offline: bool = False) -> dict:
     GOLD.mkdir(parents=True, exist_ok=True)
     gold.to_parquet(GOLD / "panel_municipio_trimestre.parquet", index=False)
 
-    informe = {"bronze": meta, "silver": log, "gold": resumen}
+    informe = {"version_datos": version_datos(meta), "bronze": meta, "silver": log_silver, "gold": resumen}
     (GOLD / "informe_calidad.json").write_text(json.dumps(informe, indent=2, ensure_ascii=False, default=str))
     guardar_muestras(bronze, gold)
+    log.info(
+        "gold generado",
+        extra={
+            "evento": "gold_generado",
+            "filas": resumen["filas"],
+            "municipios": resumen["municipios"],
+            "version_datos": informe["version_datos"],
+        },
+    )
     return informe
 
 
+def gold_desde_muestra(destino: Path) -> Path:
+    """Convierte la muestra del Gold versionada en el repo (data/sample/gold_muestra.csv, 8 municipios de los
+    tres grupos) en un parquet con los mismos tipos que el Gold completo. Sirve para la prueba mínima de
+    entrenamiento (smoke test) en CI sin regenerar todo el pipeline."""
+    g = pd.read_csv(
+        SAMPLE / "gold_muestra.csv", dtype={"codigo_ine": str}, parse_dates=["fecha_trimestre", "fecha_efectos"]
+    )
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    g.to_parquet(destino, index=False)
+    return destino
+
+
+def version_datos(meta: dict) -> dict:
+    """Identificador de la versión de datos con la que se entrena: instantánea y huella del Bronze."""
+    return {"instantanea": meta.get("instantanea"), "sha256_bronze": meta["sha256"]}
+
+
+def cli(argv: list[str] | None = None) -> None:
+    ap = argparse.ArgumentParser(
+        prog="zt-preparar", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    ap.add_argument(
+        "--fuente",
+        choices=["instantanea", "descarga", "local"],
+        default="instantanea",
+        help="de dónde sale el Bronze (por defecto, la instantánea versionada)",
+    )
+    args = ap.parse_args(argv)
+    logs.configurar()
+    main(args.fuente)
+
+
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--offline", action="store_true", help="no descargar; usar data/raw tal cual")
-    args = ap.parse_args()
-    print(json.dumps(main(args.offline), indent=2, ensure_ascii=False, default=str))
+    cli()

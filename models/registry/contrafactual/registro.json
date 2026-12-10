@@ -1,0 +1,78 @@
+{
+  "modelo": "contrafactual",
+  "versiones": [
+    {
+      "version": "v1",
+      "candidato": "B0",
+      "metrica_principal": 10.259,
+      "registrada": "2026-12-09T19:18:35+00:00"
+    },
+    {
+      "version": "v2",
+      "candidato": "B1",
+      "metrica_principal": 13.534,
+      "registrada": "2026-12-09T19:18:35+00:00"
+    },
+    {
+      "version": "v3",
+      "candidato": "M1",
+      "metrica_principal": 8.334,
+      "registrada": "2026-12-09T19:18:38+00:00"
+    },
+    {
+      "version": "v4",
+      "candidato": "M2",
+      "metrica_principal": 10.979,
+      "registrada": "2026-12-09T19:18:43+00:00"
+    }
+  ],
+  "alias": {
+    "baseline": "v1",
+    "challenger": "v4",
+    "champion": "v3"
+  },
+  "historial_alias": [
+    {
+      "alias": "baseline",
+      "de": null,
+      "a": "v1",
+      "motivo": "primera versión registrada",
+      "fecha": "2026-12-09T19:18:35+00:00"
+    },
+    {
+      "alias": "challenger",
+      "de": null,
+      "a": "v1",
+      "motivo": "mejor candidata de la ronda de entrenamiento",
+      "fecha": "2026-12-09T19:18:35+00:00"
+    },
+    {
+      "alias": "champion",
+      "de": null,
+      "a": "v1",
+      "motivo": "no había champion: primera puesta en producción",
+      "fecha": "2026-12-09T19:18:35+00:00"
+    },
+    {
+      "alias": "challenger",
+      "de": "v1",
+      "a": "v3",
+      "motivo": "mejor candidata de la ronda de entrenamiento",
+      "fecha": "2026-12-09T19:18:38+00:00"
+    },
+    {
+      "alias": "champion",
+      "de": "v1",
+      "a": "v3",
+      "motivo": "mejora el error en 1.93 puntos (mínimo 0.25)",
+      "fecha": "2026-12-09T19:18:38+00:00"
+    },
+    {
+      "alias": "challenger",
+      "de": "v3",
+      "a": "v4",
+      "motivo": "mejor candidata de la ronda de entrenamiento",
+      "fecha": "2026-12-09T19:18:43+00:00"
+    }
+  ]
+}

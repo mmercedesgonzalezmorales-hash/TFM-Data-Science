@@ -1,0 +1,41 @@
+# API de inferencia online: 2 réplicas con el modelo champion del registro incluido en la imagen.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zt-api
+  namespace: zonas-tensionadas
+  labels: {app: zt-api}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: zt-api}
+  template:
+    metadata:
+      labels: {app: zt-api}
+    spec:
+      enableServiceLinks: false  # sin variables ZT_API_* inyectadas por el Service
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: api
+          image: tfm-zonas-tensionadas:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+              name: http
+          env:
+            - {name: ZT_MODELO, value: champion}
+            - {name: ZT_LOG_LEVEL, value: INFO}
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 20
+            periodSeconds: 20
+            failureThreshold: 3
+          resources:
+            requests: {cpu: 100m, memory: 384Mi}
+            limits: {cpu: "1", memory: 1Gi}

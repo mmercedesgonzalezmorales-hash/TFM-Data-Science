@@ -1,0 +1,27 @@
+{
+  "lineas": 63,
+  "por_evento": {
+    "prediccion": 60,
+    "peticion_invalida": 2,
+    "api_arranque": 1
+  },
+  "por_nivel": {
+    "INFO": 61,
+    "WARNING": 2
+  },
+  "predicciones": 60,
+  "peticiones_invalidas": 2,
+  "tasa_invalidas": 0.0323,
+  "latencia_ms": {
+    "p50": 11.23,
+    "p95": 11.89,
+    "max": 16.64
+  },
+  "renta_prevista_eur_mes": {
+    "p10": 704.3,
+    "p50": 1047.1,
+    "p90": 1339.4
+  },
+  "alertas": [],
+  "estado": "ok"
+}

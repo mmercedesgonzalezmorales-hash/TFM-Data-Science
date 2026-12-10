@@ -1,0 +1,56 @@
+{
+  "modelo": "contrafactual",
+  "candidato": "M1",
+  "algoritmo": "M1 · Ridge",
+  "descripcion": "M1: regresión lineal regularizada con todas las variables del origen e interacciones con el horizonte.",
+  "corte_entrenamiento": "2023Q4",
+  "horizonte_max": 10,
+  "ventana": 8,
+  "muestra": "muestra_principal",
+  "semilla": 42,
+  "metrica_principal": 8.334,
+  "metrica_principal_descripcion": "error medio del grupo agregado en los backtests (%), media de renta y contratos; cuanto menor, mejor",
+  "metricas_backtest": {
+    "log_renta": {
+      "error_municipio_mediano_pct": 7.457,
+      "error_grupo_ola1_pct": 10.894,
+      "error_grupo_ola2_pct": 5.402,
+      "error_grupo_control_pct": 4.553,
+      "error_grupos_medio_pct": 6.95
+    },
+    "log_contratos": {
+      "error_municipio_mediano_pct": 15.735,
+      "error_grupo_ola1_pct": 11.564,
+      "error_grupo_ola2_pct": 10.039,
+      "error_grupo_control_pct": 7.551,
+      "error_grupos_medio_pct": 9.718
+    }
+  },
+  "cortes_backtest": [
+    "2021Q2",
+    "2021Q4",
+    "2022Q2",
+    "2022Q4"
+  ],
+  "version_datos": {
+    "instantanea": "incasol-2026-11-15",
+    "sha256_bronze": "602427170c393b4763e0118c48c1c5d52281d3eeea117750666fee8d7b6857a7",
+    "gold": "panel_municipio_trimestre.parquet",
+    "sha256_gold": "69bc3331d2713ae978d0b5679024c8ecd078579a303d395716f96d2592f8a6dc"
+  },
+  "contexto_mercado": {
+    "origen": "2023Q4",
+    "mercado_var_anual_r": 0.06269949140743414,
+    "mercado_var_anual_c": -0.10681999173547396
+  },
+  "paquete": {
+    "zonas_tensionadas": "1.0.0",
+    "scikit-learn": "1.7.2",
+    "lightgbm": "4.6.0",
+    "pandas": "2.3.3",
+    "numpy": "2.3.5"
+  },
+  "commit": null,
+  "version": "v3",
+  "registrada": "2026-12-09T19:18:38+00:00"
+}

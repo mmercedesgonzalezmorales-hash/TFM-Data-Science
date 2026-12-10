@@ -3,8 +3,8 @@
 **Punto de partida:** el Gold de la Entrega 02 (`data/gold/panel_municipio_trimestre.parquet`), un panel de 942 municipios catalanes × 30 trimestres (2019T1–2026T2) con la renta media y los contratos nuevos registrados del registro de fianzas del Incasòl. Se usa la **muestra principal** definida en la Entrega 02: 250 municipios (134 de la ola 1, 87 de la ola 2 y 29 de control), que suman el 95,6 % de los contratos. Como comprobación, todo se repite con la **muestra alternativa** de la Entrega 02, elegida solo con datos de 2019T1–2023T4 (266 municipios; apartado 4.4).
 
 **Código:**
-- `src/modelado.py`: baseline y selección del modelo (apartado 3).
-- `src/evaluacion.py`: previsión congelada, comparación con la realidad y salida para el producto (apartados 4 y 5).
+- `scripts/modelado.py`: baseline y selección del modelo (apartado 3).
+- `scripts/evaluacion.py`: previsión congelada, comparación con la realidad y salida para el producto (apartados 4 y 5).
 
 **Resultados:** carpeta `results/`. Cada cifra de este documento sale de uno de sus ficheros.
 
@@ -311,9 +311,9 @@ Una fila por municipio y variable (`results/05_efecto_por_municipio.csv`), más 
 
 ```bash
 pip install pandas pyarrow numpy scikit-learn lightgbm statsmodels matplotlib
-python src/preparacion_datos.py    # Entrega 02: descarga el CSV del Incasòl y genera el Gold
-python src/modelado.py             # Apartado 3: backtests y elección del modelo (~10 s)
-python src/evaluacion.py           # Apartados 4 y 5: previsión congelada, efectos y salida (~4 min)
+python scripts/preparacion_datos.py    # Entrega 02: genera el Gold desde la instantánea versionada
+python scripts/modelado.py             # Apartado 3: backtests y elección del modelo (~10 s)
+python scripts/evaluacion.py           # Apartados 4 y 5: previsión congelada, efectos y salida (~4 min)
 ```
 
 Semilla fija (`42`). Versiones probadas: Python 3.13, pandas 3.0.5, scikit-learn 1.9.1, LightGBM 4.7.0 y statsmodels 0.15.0. Se ha usado la instantánea del Incasòl de la Entrega 02 (SHA-256 `602427…7a7`). Con una descarga más reciente las cifras pueden variar ligeramente.

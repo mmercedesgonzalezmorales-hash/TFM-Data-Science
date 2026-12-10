@@ -1,6 +1,42 @@
+# Datos que se regeneran desde la instantánea versionada (data/snapshots/)
 data/raw/*
 !data/raw/.gitkeep
 data/silver/
 data/gold/
+
+# Python y empaquetado
 __pycache__/
+*.py[cod]
+build/
+dist/
+*.egg-info/
+.venv/
+venv/
+.python-version
+
+# Herramientas
+.pytest_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+pytest.xml
+htmlcov/
 .ipynb_checkpoints/
+.mypy_cache/
+
+# Artefactos de ejecución: se versionan solo los ejemplos de referencia
+logs/*
+!logs/api_ejemplo.jsonl
+models/smoke/
+
+# Sistema y editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Secretos y configuración local
+.env
+.env.*
+*.pem
+*.key
