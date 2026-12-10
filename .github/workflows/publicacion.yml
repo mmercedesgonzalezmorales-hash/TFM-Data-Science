@@ -1,14 +1,13 @@
 # Publicación de una versión: wheel en PyPI e imagen en Docker Hub.
-# Se dispara al subir una etiqueta vX.Y.Z (git tag v1.0.0 && git push origin v1.0.0).
+# Se dispara al publicar una release en GitHub (Releases -> Draft a new release -> etiqueta vX.Y.Z sobre main).
 # Requisitos (una sola vez, ver CONTRIBUTING.md):
 #   - PyPI: "trusted publisher" configurado para este repositorio, workflow publicacion.yml, entorno pypi.
 #   - Docker Hub: secretos DOCKERHUB_USERNAME y DOCKERHUB_TOKEN en el repositorio.
 name: Publicación
 
 on:
-  push:
-    tags: ["v*"]
-  workflow_dispatch:
+  release:
+    types: [published]
 
 permissions:
   contents: read
