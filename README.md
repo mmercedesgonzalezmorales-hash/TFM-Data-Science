@@ -154,7 +154,10 @@ curl -X POST http://localhost:8000/predict -H 'Content-Type: application/json' -
 
 Para reproducir las cifras del TFM (efecto, placebos, intervalos, salida por municipio y panel):
 `sh scripts/pipeline_completo.sh` (≈ 6 min). CI comprueba en cada cambio que las cifras regeneradas coinciden con las
-versionadas en `results/`.
+versionadas en `results/` (`scripts/comparar_resultados.py`): todo debe coincidir exactamente salvo las filas de
+LightGBM, el candidato de robustez, que admiten hasta 2 puntos porque sus árboles pueden cambiar algún corte según las
+instrucciones de la CPU (AVX2 frente a AVX-512). El modelo elegido (Ridge), el efecto, los placebos y los intervalos
+se exigen idénticos.
 
 ## Docker
 

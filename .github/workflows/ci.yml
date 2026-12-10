@@ -92,6 +92,8 @@ jobs:
           pip install -r requirements-dev.lock
           pip install --no-deps -e .
           python -m ipykernel install --user --name python3
+      - name: Guardar los resultados versionados para compararlos
+        run: cp -r results /tmp/esperado_results
       - name: Ejecutar los comandos documentados en el README
         run: |
           set -o pipefail
@@ -100,7 +102,9 @@ jobs:
             $paso 2>&1 | tee -a /tmp/reproduccion.log | tail -n 3
           done
       - name: Las cifras regeneradas coinciden con las versionadas
-        run: git diff --exit-code -- results/*.csv results/*.json data/sample docs/entregas/mockup/datos_mockup.js
+        run: |
+          python scripts/comparar_resultados.py /tmp/esperado_results results
+          git diff --exit-code -- data/sample docs/entregas/mockup/datos_mockup.js
       - name: Ejecutar el notebook de principio a fin
         run: |
           python - <<'PY'
@@ -118,7 +122,7 @@ jobs:
             echo "::error title=$1::$salida"
           }
           anotar "log" "tail -n 40 /tmp/reproduccion.log"
-          anotar "diferencias" "git diff --stat; git diff -U0 -- results/*.csv results/*.json | head -n 40"
+          anotar "diferencias" "python scripts/comparar_resultados.py /tmp/esperado_results results | tail -n 30"
           anotar "pip" "pip list 2>/dev/null | grep -iE 'pandas|numpy|scikit|lightgbm|statsmodels|pyarrow'"
 
   docker:
