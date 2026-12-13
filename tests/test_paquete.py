@@ -41,8 +41,9 @@ def test_cli_ayuda(capsys):
     assert "usage" in capsys.readouterr().out
 
 
-def test_notebook_ejecutado_sin_errores():
-    nb = nbformat.read(RAIZ / "notebooks" / "02_preparacion_datos.ipynb", as_version=4)
+@pytest.mark.parametrize("nombre", ["01_eda.ipynb", "02_preparacion_datos.ipynb"])
+def test_notebook_ejecutado_sin_errores(nombre):
+    nb = nbformat.read(RAIZ / "notebooks" / nombre, as_version=4)
     codigo = [c for c in nb.cells if c.cell_type == "code"]
     assert codigo and all(c.get("execution_count") for c in codigo)
     assert not any(o.get("output_type") == "error" for c in codigo for o in c.get("outputs", []))

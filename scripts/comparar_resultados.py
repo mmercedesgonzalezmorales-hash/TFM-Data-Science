@@ -28,6 +28,8 @@ TOLERANCIA_LIGHTGBM = 2.0
 def _comparar_json(a, b, ruta: str, errores: list[str], lgbm: bool = False) -> float:
     """Devuelve la mayor diferencia encontrada en campos de LightGBM."""
     lgbm = lgbm or "LightGBM" in ruta
+    if isinstance(a, dict):  # una fila de tabla guardada como registro: {"modelo": "M2 · LightGBM", ...}
+        lgbm = lgbm or any(isinstance(v, str) and "LightGBM" in v for v in a.values())
     maximo = 0.0
     if isinstance(a, dict) and isinstance(b, dict):
         if set(a) != set(b):
