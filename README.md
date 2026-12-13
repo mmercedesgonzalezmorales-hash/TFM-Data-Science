@@ -1,6 +1,7 @@
 # ¿Qué habría pasado sin la ley? · Zonas tensionadas y alquiler en Cataluña
 
 Trabajo Fin de Máster (Data Science, Evolve). Paquete Python `tfm-zonas-tensionadas` (versión 1.0.0).
+Madurez MLOps: **77 / 77 ítems, 10 / 10** ([evaluación ítem por ítem](docs/madurez_mlops.md)).
 
 [![CI](https://github.com/mmercedesgonzalezmorales-hash/TFM-Data-Science/actions/workflows/ci.yml/badge.svg)](https://github.com/mmercedesgonzalezmorales-hash/TFM-Data-Science/actions/workflows/ci.yml)
 
@@ -219,7 +220,8 @@ latencia acotada, logs) y monitorización (umbrales de alerta).
 5. **Despliegue:** crea un clúster Kubernetes (kind), aplica `deploy/k8s/`, espera al rollout, prueba el servicio y
    lanza el CronJob.
 
-Flujo de ramas y cómo contribuir: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+Flujo de ramas y cómo contribuir: [`CONTRIBUTING.md`](CONTRIBUTING.md). Evaluación ítem por ítem con la rúbrica de
+madurez MLOps: [`docs/madurez_mlops.md`](docs/madurez_mlops.md).
 
 ## Observabilidad
 
